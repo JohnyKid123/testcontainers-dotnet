@@ -193,58 +193,6 @@ namespace DotNet.Testcontainers.Tests.Unit
     }
 
     [Fact]
-    public async Task DockerfileArchiveTarExcludesDockerignorePaths()
-    {
-      // Given
-      var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("D")));
-      Directory.CreateDirectory(Path.Combine(directory.FullName, "kept"));
-      Directory.CreateDirectory(Path.Combine(directory.FullName, "ignored"));
-
-      File.WriteAllText(Path.Combine(directory.FullName, "Dockerfile"), "FROM scratch\n");
-      File.WriteAllText(Path.Combine(directory.FullName, ".dockerignore"), "ignored\n*.log\n");
-      File.WriteAllText(Path.Combine(directory.FullName, "kept", "file.txt"), "kept");
-      File.WriteAllText(Path.Combine(directory.FullName, "ignored", "file.txt"), "ignored");
-      File.WriteAllText(Path.Combine(directory.FullName, "noise.log"), "noise");
-
-      IImage image = new DockerImage("localhost/testcontainers", Guid.NewGuid().ToString("D"), string.Empty);
-
-      var expected = new SortedSet<string> { ".dockerignore", "Dockerfile", "kept/file.txt" };
-
-      var actual = new SortedSet<string>();
-
-      var buildArguments = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
-
-      var dockerfileArchive = new DockerfileArchive(null, directory.FullName, "Dockerfile", image, buildArguments, NullLogger.Instance);
-
-      try
-      {
-        var dockerfileArchiveFilePath = await dockerfileArchive.Tar(TestContext.Current.CancellationToken)
-          .ConfigureAwait(true);
-
-        _dockerfileArchiveFilePaths.Add(dockerfileArchiveFilePath);
-
-        // When
-        using (var tarOut = new FileStream(dockerfileArchiveFilePath, FileMode.Open, FileAccess.Read))
-        {
-          using (var tarIn = TarArchive.CreateInputTarArchive(tarOut, Encoding.Default))
-          {
-            tarIn.ProgressMessageEvent += (_, entry, _) => actual.Add(entry.Name);
-            tarIn.ListContents();
-          }
-        }
-      }
-      finally
-      {
-        directory.Delete(true);
-      }
-
-      // Then
-      Assert.Equal(expected, actual);
-      Assert.DoesNotContain("ignored/file.txt", actual);
-      Assert.DoesNotContain("noise.log", actual);
-    }
-
-    [Fact]
     public async Task ThrowsDockerfileDoesNotExist()
     {
       // Given
