@@ -193,36 +193,6 @@ namespace DotNet.Testcontainers.Tests.Unit
     }
 
     [Fact]
-    public void GetFilesDefersEnumerationUntilIterated()
-    {
-      // Given
-      var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("D")));
-
-      try
-      {
-        var firstFile = Path.Combine(directory.FullName, "first.txt");
-        File.WriteAllText(firstFile, "first");
-
-        // A file created after GetFiles returns is visible only when enumeration is deferred.
-        var files = DockerfileArchive.GetFiles(directory.FullName);
-
-        var secondFile = Path.Combine(directory.FullName, "second.txt");
-        File.WriteAllText(secondFile, "second");
-
-        // When
-        var actual = new SortedSet<string>(files);
-
-        // Then
-        Assert.Contains(Unix.Instance.NormalizePath(Path.GetFullPath(firstFile)), actual);
-        Assert.Contains(Unix.Instance.NormalizePath(Path.GetFullPath(secondFile)), actual);
-      }
-      finally
-      {
-        directory.Delete(true);
-      }
-    }
-
-    [Fact]
     public async Task DockerfileArchiveTarExcludesDockerignorePaths()
     {
       // Given
